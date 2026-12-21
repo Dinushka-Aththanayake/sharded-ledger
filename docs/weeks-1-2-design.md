@@ -23,6 +23,7 @@ sharded-ledger/
 ├── CLAUDE.md                   # instructions for Claude Code (teacher mode)
 ├── BUGS.md                     # bug diary (date, symptom, seed/regression file, root cause, fix, lesson)
 ├── README.md                   # stub now; grows into the final write-up
+├── test-results/               # test-run history: README.md (index + template) and one file per run
 ├── docs/
 │   ├── 12-week-plan.md
 │   └── weeks-1-2-design.md     # this file
@@ -108,7 +109,9 @@ Rules for `apply`, in order:
 3. Store every outcome except `KeyConflict` in `seen` (rejections are decisions too).
 4. Reject `SameAccount` (careless read-read-write-write on a self-transfer creates money).
 
-Property tests (`proptest`): 2–5 accounts, up to ~200 transfers, biased toward trouble (small id range, amount 0 / exactly balance / balance+1 / near u64::MAX, self-transfers, unknown accounts, reused keys with same and different contents). Check: same outcomes and balances as the model; total never changes; two fresh ledgers given the same list end identical; duplicating every transfer gives the same final balances. Count outcomes once to see every path is hit. Commit `proptest-regressions/`.
+Property tests (`proptest`): 2–5 accounts, up to ~200 transfers, biased toward trouble (small id range, amount 0 / exactly balance / balance+1 / near u64::MAX, self-transfers, unknown accounts, reused keys with same and different contents). Check: same outcomes and balances as the model; total never changes (invariant 1); every balance <= genesis total, i.e. no wraparound below zero (invariant 2); the first Applied for a key moves exactly `amount` from `from` to `to` and every other entry moves nothing (invariant 3); two fresh ledgers given the same list end identical (determinism, groundwork for invariant 4); duplicating every transfer gives the same final balances (invariant 3, retries). Count outcomes once to see every path is hit. Commit `proptest-regressions/`.
+
+As built (2026-12-21): "small id range" and "reused keys" are done as explicit choices, not small uniform ranges, because uniform ranges skewed the counts (56% KeyConflict, then 50% UnknownAccount with 5.9% Applied; see BUGS.md). Ids: a real account 90%, an always-unknown id 10%. Keys: fresh by default, "reuse an earlier key" 1 in 7, plus "retry an earlier transfer exactly". Amounts are resolved against the sender's current balance, so exact-balance and balance+1 are really exact. Integration tests set `FileFailurePersistence::Direct("proptest-regressions/<name>.txt")` so saved cases live in `proptest-regressions/`; proptest's default for files in `tests/` is a `<name>.proptest-regressions` file next to the test.
 
 Decisions for step 1 (decided 2026-12-21; also recorded as code comments):
 - `checked_add` on the receiver cannot fail if the funds check runs first: `receiver + amount <= receiver + sender <= total <= u64::MAX` (sender and receiver are different accounts, and genesis checks the total). So a failure is a bug, not a decision: `.expect("conservation violated")`, never a rejection, because a rejection would record a corrupted state as a normal decision.
@@ -118,6 +121,7 @@ Decisions for step 1 (decided 2026-12-21; also recorded as code comments):
 ## Key decisions already made (from the concept lessons)
 
 - Money is `u64` minor units, never floats. Fixed supply set at genesis; genesis state is written as snapshot 0 so every replica starts from the same bytes.
+- `overflow-checks = true` in the release profile (workspace `Cargo.toml`): release builds otherwise wrap `0 - 1` to `u64::MAX` silently. Code still uses `checked_*`; this catches a forgotten one. (Decided 2026-12-21, for invariant 2.)
 - The log is the truth; in-memory state is a cache rebuilt by replay. Once a record is durable, the transfer has happened.
 - WAL rule: append, fsync, apply, reply. Never reply before fsync. An fsync error is fatal: crash and recover (fsyncgate).
 - Transfer and its idempotency key are one WAL record, so they are durable together.
@@ -143,7 +147,7 @@ Concept questions that were skipped or answered thinly — weave these into the 
 ## Progress
 
 - [x] Step 0 — workspace skeleton
-- [ ] Step 1 — ledger state machine + property tests
+- [x] Step 1 — ledger state machine + property tests (invariants 1–3 + determinism)
 - [ ] Step 2 — codec + framing
 - [ ] Step 3 — Disk trait + FakeDisk
 - [ ] Step 4 — WAL + recovery

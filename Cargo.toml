@@ -8,3 +8,10 @@ resolver = "3"
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
+
+# Invariant 2 (no balance below zero) safety net. Release builds turn overflow
+# checks OFF by default, so a stray plain `a - b` would silently wrap 0 - 1 to
+# u64::MAX. With this on, it panics (crash and recover) instead. We still use
+# checked_* arithmetic everywhere; this only catches the one we forget.
+[profile.release]
+overflow-checks = true

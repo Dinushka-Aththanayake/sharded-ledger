@@ -6,8 +6,12 @@ edition.workspace = true
 # Deterministic core. Hard rule: NO tokio, NO rand, NO std::fs, NO std::time.
 # Planned deps (added in the step that first uses them, not before):
 #   crc32c   - step 2 (record framing)
-#   proptest - step 1, dev-dependency only
 [dependencies]
+
+# Test-only. proptest pulls in rand, but dev-dependencies are never compiled
+# into the library itself, so the "no rand in ledger-core" rule still holds.
+[dev-dependencies]
+proptest = "1.12"
 
 # Turn the bans in clippy.toml into errors, so `cargo clippy` fails instead of warning.
 [lints.clippy]
