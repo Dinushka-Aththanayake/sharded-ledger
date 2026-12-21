@@ -1,0 +1,10 @@
+# Workspace root. This file has no [package]: it only groups the crates.
+# Every crate in crates/ is a member, so a new crate is picked up automatically.
+[workspace]
+members = ["crates/*"]
+resolver = "3"
+
+# Shared settings that each crate opts into with `edition.workspace = true` etc.
+[workspace.package]
+version = "0.1.0"
+edition = "2024"

@@ -1,0 +1,15 @@
+[package]
+name = "ledger-core"
+version.workspace = true
+edition.workspace = true
+
+# Deterministic core. Hard rule: NO tokio, NO rand, NO std::fs, NO std::time.
+# Planned deps (added in the step that first uses them, not before):
+#   crc32c   - step 2 (record framing)
+#   proptest - step 1, dev-dependency only
+[dependencies]
+
+# Turn the bans in clippy.toml into errors, so `cargo clippy` fails instead of warning.
+[lints.clippy]
+disallowed_types = "deny"
+disallowed_methods = "deny"

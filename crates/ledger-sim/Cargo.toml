@@ -1,0 +1,11 @@
+[package]
+name = "ledger-sim"
+version.workspace = true
+edition.workspace = true
+
+# Deterministic simulation testing. All nondeterminism (crashes, disk faults,
+# time, workload) is faked here and driven by one seed.
+# Planned deps (added in the step that first uses them, not before):
+#   ledger-core = { path = "../ledger-core" } - step 3 (FakeDisk implements core's Disk)
+#   rand, rand_chacha                          - step 7 (seeded workload)
+[dependencies]

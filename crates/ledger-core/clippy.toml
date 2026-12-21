@@ -1,0 +1,24 @@
+# Bans that keep ledger-core deterministic. Clippy reads this file because it sits
+# next to this crate's Cargo.toml, so it applies to ledger-core only.
+# Cargo.toml sets these lints to "deny", so any use fails `cargo clippy`.
+
+disallowed-types = [
+    # Iteration order is randomized per process -> two replicas could diverge.
+    { path = "std::collections::HashMap", reason = "random iteration order; use BTreeMap" },
+    { path = "std::collections::HashSet", reason = "random iteration order; use BTreeSet" },
+    # Real time and real files must go through the Clock and Disk traits,
+    # so the simulator can fake them.
+    { path = "std::time::Instant", reason = "use the Clock trait" },
+    { path = "std::time::SystemTime", reason = "use the Clock trait" },
+    { path = "std::fs::File", reason = "use the Disk trait" },
+    { path = "std::fs::OpenOptions", reason = "use the Disk trait" },
+]
+
+disallowed-methods = [
+    { path = "std::time::Instant::now", reason = "use the Clock trait" },
+    { path = "std::time::SystemTime::now", reason = "use the Clock trait" },
+    { path = "std::fs::read", reason = "use the Disk trait" },
+    { path = "std::fs::write", reason = "use the Disk trait" },
+    { path = "std::fs::rename", reason = "use the Disk trait" },
+    { path = "std::fs::remove_file", reason = "use the Disk trait" },
+]
