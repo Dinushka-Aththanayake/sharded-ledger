@@ -7,6 +7,10 @@
 //!
 //! Modules are declared here as each build step adds them.
 
+pub mod ledger;
+pub mod model;
 pub mod types;
 
+pub use ledger::{GenesisError, Ledger};
+pub use model::Model;
 pub use types::{AccountId, IdempotencyKey, Outcome, RejectReason, Transfer};
